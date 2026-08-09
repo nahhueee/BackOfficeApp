@@ -27,6 +27,10 @@ export const routes: Routes = [
         loadComponent: () => import('./components/aplicaciones/detalle-aplicacion/detalle-aplicacion').then(m => m.DetalleAplicacion)
     },
     {
+        path: 'balance',
+        loadComponent: () => import('./components/balance/balance').then(m => m.Balance)
+    },
+    {
         path: '**',
         redirectTo: 'inicio',
         pathMatch: 'full'

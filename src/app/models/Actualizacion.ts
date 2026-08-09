@@ -13,6 +13,7 @@ export class Actualizacion {
     // Campos que devuelve SELECT * de la DB (snake_case)
     requiere_npm_install?: number;
     tamano_bytes?: number;
+    fecha_publicacion?: string;
     // Campos de payload para guardar (camelCase)
     requiereNpmInstall?: boolean;
     tamanoBytes?: number;

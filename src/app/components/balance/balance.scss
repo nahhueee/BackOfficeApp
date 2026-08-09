@@ -1,0 +1,58 @@
+.contenedor{
+    padding: 30px 50px;
+}
+
+.cabecera{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+
+    .filtros{
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+}
+
+.totales{
+    display: flex;
+    gap: 15px;
+    margin-top: 20px;
+
+    .tarjeta{
+        flex: 1;
+        background-color: var(--p-datatable-header-cell-background);
+        border: 1px solid var(--p-select-border-color);
+        border-radius: 8px;
+        padding: 15px 20px;
+
+        span{
+            font-size: 0.85rem;
+            color: var(--text-color-secondary);
+        }
+
+        h3{
+            margin: 5px 0 0 0;
+            font-size: 1.6rem;
+        }
+
+        &.cobrado h3{ color: var(--p-primary-color); }
+        &.pendiente h3{ color: var(--p-orange-500); }
+    }
+}
+
+.grafico{
+    background-color: var(--p-datatable-header-cell-background);
+    border: 1px solid var(--p-select-border-color);
+    border-radius: 8px;
+    padding: 15px;
+    margin-top: 15px;
+
+    .vacio{
+        text-align: center;
+        color: var(--text-color-secondary);
+        padding: 40px 0;
+    }
+}

@@ -59,13 +59,47 @@
       <p-tabpanel value="releases">
         <div class="tab-contenido">
           <div class="cabecera-tabla">
-            <h4>Actualizaciones</h4>
-            <p-button
-              label="Nueva"
-              size="small"
-              icon="pi pi-plus"
-              severity="primary"
-              (onClick)="AgregarActualizacion()" />
+            <div class="cabecera-titulo">
+              <h4>Actualizaciones</h4>
+              <div class="filtro-tipo">
+                <p-button
+                  label="Todos"
+                  size="small"
+                  [severity]="filtroTipoActualizacion === null ? 'primary' : 'secondary'"
+                  [outlined]="filtroTipoActualizacion !== null"
+                  (onClick)="SetFiltroTipoActualizacion(null)" />
+                <p-button
+                  label="Backend"
+                  icon="pi pi-server"
+                  size="small"
+                  [severity]="filtroTipoActualizacion === 'backend' ? 'primary' : 'secondary'"
+                  [outlined]="filtroTipoActualizacion !== 'backend'"
+                  (onClick)="SetFiltroTipoActualizacion('backend')" />
+                <p-button
+                  label="Frontend"
+                  icon="pi pi-desktop"
+                  size="small"
+                  [severity]="filtroTipoActualizacion === 'frontend' ? 'primary' : 'secondary'"
+                  [outlined]="filtroTipoActualizacion !== 'frontend'"
+                  (onClick)="SetFiltroTipoActualizacion('frontend')" />
+              </div>
+            </div>
+            <div class="cabecera-acciones">
+              <p-button
+                icon="pi pi-refresh"
+                [text]="true"
+                [rounded]="true"
+                size="small"
+                pTooltip="Actualizar"
+                tooltipPosition="left"
+                (onClick)="BuscarActualizaciones()" />
+              <p-button
+                label="Nueva"
+                size="small"
+                icon="pi pi-plus"
+                severity="primary"
+                (onClick)="AgregarActualizacion()" />
+            </div>
           </div>
           <p-divider />
 
@@ -92,7 +126,10 @@
             </ng-template>
             <ng-template pTemplate="body" let-act>
               <tr>
-                <td>{{ act.tipo }}</td>
+                <td>
+                  <i class="pi" [class.pi-server]="act.tipo === 'backend'" [class.pi-desktop]="act.tipo === 'frontend'"
+                     [pTooltip]="act.tipo === 'backend' ? 'Backend' : 'Frontend'" tooltipPosition="top"></i>
+                </td>
                 <td>{{ act.version }}</td>
                 <td>{{ act.resumen }}</td>
                 <td>
@@ -217,7 +254,16 @@
                     }
                   </div>
                 </td>
-                <td>{{ inst.versionBack ?? '—' }}</td>
+                <td>
+                  <div class="version-resumen">
+                    <span class="version-resumen-item" pTooltip="Backend" tooltipPosition="top">
+                      <i class="pi pi-server"></i>{{ inst.versionBack ?? '—' }}
+                    </span>
+                    <span class="version-resumen-item" pTooltip="Frontend" tooltipPosition="top">
+                      <i class="pi pi-desktop"></i>{{ inst.versionFront ?? '—' }}
+                    </span>
+                  </div>
+                </td>
                 <td>
                   <p-tag
                     [value]="GetInstalacionHeartbeatLabel(inst.heartbeatSeverity)"
@@ -225,8 +271,8 @@
                 </td>
                 <td>
                   <p-tag
-                    [value]="inst.habilitado ? 'Activa' : 'Bloqueada'"
-                    [severity]="inst.habilitado ? 'success' : 'danger'" />
+                    [value]="!inst.habilitado ? 'Bloqueada' : inst.pausado ? 'Pausada' : 'Activa'"
+                    [severity]="!inst.habilitado ? 'danger' : inst.pausado ? 'warn' : 'success'" />
                 </td>
                 <td>
                   @if (inst.totalErrores > 0) {
@@ -257,7 +303,6 @@
                           <th>Errores</th>
                           <th>LAN</th>
                           <th>Heartbeat</th>
-                          <th>Estado</th>
                           <th>Update back</th>
                           <th>Update front</th>
                           <th>Backups</th>
@@ -304,11 +349,6 @@
                               <p-tag
                                 [value]="GetHeartbeatLabel(t.ultimoHeartbeat)"
                                 [severity]="GetHeartbeatSeverity(t.ultimoHeartbeat)" />
-                            </td>
-                            <td>
-                              <p-tag
-                                [value]="t.habilitado ? 'Activa' : 'Bloqueada'"
-                                [severity]="t.habilitado ? 'success' : 'danger'" />
                             </td>
                             <td>
                               @if (t.ultimoEventoBack) {
@@ -363,6 +403,56 @@
                                   tooltipPosition="left"
                                   [loading]="rollbackFrontEnProceso === t.terminal"
                                   (onClick)="AbrirRollbackFront(t)" />
+                              }
+                              @if (t.habilitado) {
+                                @if (t.pausado) {
+                                  <p-button
+                                    icon="pi pi-play"
+                                    severity="info"
+                                    [text]="true"
+                                    [rounded]="true"
+                                    size="small"
+                                    pTooltip="Despausar — reactivar updates"
+                                    tooltipPosition="left"
+                                    [loading]="pausarEnProceso === t.terminal"
+                                    (onClick)="AbrirDespausa(t)" />
+                                } @else {
+                                  <p-button
+                                    icon="pi pi-pause"
+                                    severity="secondary"
+                                    [text]="true"
+                                    [rounded]="true"
+                                    size="small"
+                                    pTooltip="Pausar updates hasta despausar manualmente"
+                                    tooltipPosition="left"
+                                    [loading]="pausarEnProceso === t.terminal"
+                                    (onClick)="AbrirPausa(t)" />
+                                }
+                              }
+                              @if (t.habilitado) {
+                                @if (t.esCanary) {
+                                  <p-button
+                                    icon="pi pi-flag-fill"
+                                    severity="warn"
+                                    [text]="true"
+                                    [rounded]="true"
+                                    size="small"
+                                    pTooltip="Quitar de canary"
+                                    tooltipPosition="left"
+                                    [loading]="canaryEnProceso === t.terminal"
+                                    (onClick)="ToggleCanary(t)" />
+                                } @else {
+                                  <p-button
+                                    icon="pi pi-flag"
+                                    severity="secondary"
+                                    [text]="true"
+                                    [rounded]="true"
+                                    size="small"
+                                    pTooltip="Agregar a canary"
+                                    tooltipPosition="left"
+                                    [loading]="canaryEnProceso === t.terminal"
+                                    (onClick)="ToggleCanary(t)" />
+                                }
                               }
                             </td>
                           </tr>
@@ -675,6 +765,34 @@
   <div class="botones">
     <p-button label="Cancelar" severity="secondary" (click)="mostrarmodalAddMod = false" />
     <p-button label="Guardar"  (click)="GuardarActualizacion()" />
+  </div>
+</p-dialog>
+
+<!-- Pausar / Despausar terminal -->
+<p-dialog
+  [header]="pausaAccion === 'pausar' ? 'Pausar updates' : 'Despausar terminal'"
+  [modal]="true"
+  [(visible)]="pausaDialogVisible"
+  [style]="{ width: '34rem' }"
+  [draggable]="false">
+  @if (pausaTerminalPendiente) {
+    <p class="rollback-front-sub">
+      Terminal <strong>{{ GetTerminalCorta(pausaTerminalPendiente.terminal) }}</strong>
+      — {{ pausaTerminalPendiente.cliente }}
+    </p>
+    @if (pausaAccion === 'pausar') {
+      <p>La terminal seguirá operando pero <strong>no recibirá actualizaciones</strong> hasta que se despausa manualmente.</p>
+    } @else {
+      <p>La terminal volverá a recibir updates en el próximo chequeo.</p>
+    }
+  }
+  <div class="botones">
+    <p-button label="Cancelar" severity="secondary" (click)="pausaDialogVisible = false" />
+    <p-button
+      [label]="pausaAccion === 'pausar' ? 'Pausar' : 'Despausar'"
+      [severity]="pausaAccion === 'pausar' ? 'secondary' : 'info'"
+      [loading]="pausarEnProceso === pausaTerminalPendiente?.terminal"
+      (click)="ConfirmarPausa()" />
   </div>
 </p-dialog>
 

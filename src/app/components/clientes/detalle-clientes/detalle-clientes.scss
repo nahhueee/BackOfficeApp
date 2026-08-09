@@ -118,6 +118,17 @@
     gap: 15px;
     width: 100%;
     padding-top: 5px;
+
+    .fila{
+        display: flex;
+        gap: 15px;
+        width: 100%;
+
+        p-floatlabel{
+            flex: 1;
+            min-width: 0; // evita que el datepicker empuje el ancho de la fila
+        }
+    }
 }
 
 .botones{

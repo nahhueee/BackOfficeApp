@@ -64,6 +64,7 @@ export class DetalleAplicacion implements OnInit {
 
   // Actualizaciones
   filtroActual: FiltroActualizacion = new FiltroActualizacion();
+  filtroTipoActualizacion: 'backend' | 'frontend' | null = null;
   actualizaciones: Actualizacion[] = [];
   totalRecords: number = 0;
   loading: boolean = false;
@@ -88,6 +89,13 @@ export class DetalleAplicacion implements OnInit {
   loadingFlota: boolean = false;
   rollbackEnProceso: string | null = null;
   rollbackFrontEnProceso: string | null = null;
+  pausarEnProceso: string | null = null;
+  canaryEnProceso: string | null = null;
+
+  // Diálogo de pausa / despausa
+  pausaDialogVisible    = false;
+  pausaTerminalPendiente: TerminalFlota | null = null;
+  pausaAccion: 'pausar' | 'despausar' = 'pausar';
 
   // Diálogo de rollback de front (requiere versión destino + URL del ZIP)
   rollbackFrontDialogVisible = false;
@@ -222,7 +230,8 @@ export class DetalleAplicacion implements OnInit {
     this.filtroActual = new FiltroActualizacion({
       pagina:        pageIndex + 1,
       tamanioPagina: pageSize,
-      idApp:         this.idApp
+      idApp:         this.idApp,
+      tipo:          this.filtroTipoActualizacion
     });
 
     this.actualizacionesService.ObtenerActalizaciones(this.filtroActual).subscribe(response => {
@@ -230,6 +239,11 @@ export class DetalleAplicacion implements OnInit {
       this.totalRecords    = response.total;
       this.loading         = false;
     });
+  }
+
+  SetFiltroTipoActualizacion(tipo: 'backend' | 'frontend' | null) {
+    this.filtroTipoActualizacion = tipo;
+    this.BuscarActualizaciones();
   }
 
   AgregarActualizacion() {
@@ -308,7 +322,13 @@ export class DetalleAplicacion implements OnInit {
     nueva.estado       = this.formActualizacion.value.estado;
     nueva.link         = this.formActualizacion.value.link;
     nueva.tipo         = this.formActualizacion.value.destino;
-    nueva.fechaPublicacion = new Date();
+    // En edición se preserva la fecha original: si se pisa con new Date(), una
+    // edición menor (ej. typo) desplaza al tope del ORDER BY fecha_publicacion DESC
+    // que usa tanto el header como el updater real de las terminales para
+    // determinar "última versión en producción".
+    nueva.fechaPublicacion = this.modificandoActualizacion
+      ? (this.actualizacionSeleccionada.fecha_publicacion as any)
+      : new Date();
 
     if (nueva.tipo === 'backend') {
       nueva.requiereNpmInstall = this.formActualizacion.value.requiereNpmInstall ?? false;
@@ -558,6 +578,73 @@ export class DetalleAplicacion implements OnInit {
             this.rollbackEnProceso = null;
           }
         });
+      }
+    });
+  }
+
+  AbrirPausa(t: TerminalFlota) {
+    this.pausaTerminalPendiente = t;
+    this.pausaAccion            = 'pausar';
+    this.pausaDialogVisible     = true;
+  }
+
+  AbrirDespausa(t: TerminalFlota) {
+    this.pausaTerminalPendiente = t;
+    this.pausaAccion            = 'despausar';
+    this.pausaDialogVisible     = true;
+  }
+
+  ConfirmarPausa() {
+    const t = this.pausaTerminalPendiente;
+    if (!t?.terminal) return;
+
+    this.pausarEnProceso = t.terminal;
+    const obs = this.pausaAccion === 'pausar'
+      ? this.aplicacionesService.PausarTerminal(t.terminal, this.idApp)
+      : this.aplicacionesService.DespausarTerminal(t.terminal, this.idApp);
+
+    obs.subscribe({
+      next: () => {
+        this.Notificaciones.Success(this.pausaAccion === 'pausar'
+          ? `Updates pausados para "${t.cliente}".`
+          : `"${t.cliente}" despausada. Recibirá updates en el próximo chequeo.`);
+        this.pausarEnProceso    = null;
+        this.pausaDialogVisible = false;
+        this.CargarFlota();
+      },
+      error: () => {
+        this.Notificaciones.Error(this.pausaAccion === 'pausar'
+          ? 'No se pudo pausar la terminal.'
+          : 'No se pudo despausar la terminal.');
+        this.pausarEnProceso = null;
+      }
+    });
+  }
+
+  // Toggle directo, sin diálogo: marcar/desmarcar canary es reversible y de bajo
+  // impacto (solo cambia qué release ve la terminal en el próximo heartbeat).
+  ToggleCanary(t: TerminalFlota) {
+    if (!t?.terminal) return;
+
+    const eraCanary = t.esCanary;
+    this.canaryEnProceso = t.terminal;
+    const obs = eraCanary
+      ? this.aplicacionesService.DesmarcarCanary(t.terminal, this.idApp)
+      : this.aplicacionesService.MarcarCanary(t.terminal, this.idApp);
+
+    obs.subscribe({
+      next: () => {
+        this.Notificaciones.Success(eraCanary
+          ? `"${t.cliente}" sacada de canary.`
+          : `"${t.cliente}" agregada a canary.`);
+        this.canaryEnProceso = null;
+        this.CargarFlota();
+      },
+      error: () => {
+        this.Notificaciones.Error(eraCanary
+          ? 'No se pudo sacar la terminal de canary.'
+          : 'No se pudo marcar la terminal como canary.');
+        this.canaryEnProceso = null;
       }
     });
   }

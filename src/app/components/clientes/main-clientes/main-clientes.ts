@@ -87,4 +87,21 @@ export class Clientes {
   Navegar(DNI:string){
     this.router.navigateByUrl(`clientes/detalles/${DNI}`);
   }
+
+  GetEstadoCuentaLabel(estado?: string): string {
+    switch (estado) {
+      case 'VENCIDA':     return 'Vencida';
+      case 'POR_VENCER':  return 'Por vencer';
+      case 'AL_DIA':      return 'Al día';
+      default:            return 'Al día';
+    }
+  }
+
+  GetEstadoCuentaSeverity(estado?: string): 'success' | 'warn' | 'danger' {
+    switch (estado) {
+      case 'VENCIDA':     return 'danger';
+      case 'POR_VENCER':  return 'warn';
+      default:            return 'success';
+    }
+  }
 }

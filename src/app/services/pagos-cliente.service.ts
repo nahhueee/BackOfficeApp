@@ -17,7 +17,10 @@ export class PagosClienteService {
   //#endregion
 
   //#region ABM
-  Agregar(pago:PagoCliente): Observable<any>{
+  // Nota: el body real incluye metodo_pago en snake_case (ver handoff
+  // §6.2), distinto del camelCase que usa el modelo PagoCliente al leer.
+  // Por eso el tipo es más laxo que PagoCliente acá.
+  Agregar(pago:Partial<PagoCliente> & { metodo_pago?:string }): Observable<any>{
     return this.apiService.post('pagoscliente/agregar', pago)
   }
   

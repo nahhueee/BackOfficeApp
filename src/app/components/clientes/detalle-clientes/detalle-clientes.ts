@@ -8,14 +8,31 @@ import { ConfirmationService } from 'primeng/api';
 import { ConfirmPopupModule } from 'primeng/confirmpopup';
 import { DividerModule } from 'primeng/divider';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { SelectModule } from 'primeng/select';
+import { DatePickerModule } from 'primeng/datepicker';
 import { PagoCliente } from '../../../models/PagoCliente';
+import { Mensualidad } from '../../../models/Mensualidad';
 import { FiltroPagosCli } from '../../../models/filtros/FiltroPagosCli';
+import { FiltroMensualidades } from '../../../models/filtros/FiltroMensualidades';
 import { PagosClienteService } from '../../../services/pagos-cliente.service';
+import { MensualidadesService } from '../../../services/mensualidades.service';
+import { RecibosService } from '../../../services/recibos.service';
 import { Dialog } from 'primeng/dialog';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { FORMS_IMPORTS } from '../../../imports/forms.import';
 import { GlobalesService } from '../../../services/globales.service';
 import { AddmodClientes } from '../addmod-clientes/addmod-clientes';
+
+// Lista corta y fija de métodos de pago (ver handoff §8.3). Si en algún
+// momento hace falta administrarla, se mueve a config; no hace falta ahora.
+const OPCIONES_METODO_PAGO = [
+  { label: 'Efectivo', value: 'Efectivo' },
+  { label: 'Transferencia', value: 'Transferencia' },
+  { label: 'Mercado Pago', value: 'Mercado Pago' },
+  { label: 'Tarjeta', value: 'Tarjeta' },
+  { label: 'Otro', value: 'Otro' },
+];
 
 @Component({
   selector: 'app-detalle-clientes',
@@ -26,6 +43,9 @@ import { AddmodClientes } from '../addmod-clientes/addmod-clientes';
     ConfirmPopupModule,
     DividerModule,
     TableModule,
+    TagModule,
+    SelectModule,
+    DatePickerModule,
     Dialog,
     AddmodClientes
   ],
@@ -43,6 +63,16 @@ export class DetalleClientes {
   loading: boolean = false;
   filtroActual!: FiltroPagosCli;
 
+  mensualidades:Mensualidad[] = [];
+  totalRecordsMensualidades: number = 0;
+  loadingMensualidades: boolean = false;
+  filtroMensualidadesActual!: FiltroMensualidades;
+  mensualidadSeleccionada?: Mensualidad;
+  mostrarModalPagarMensualidad: boolean = false;
+  formPagarMensualidad: FormGroup;
+
+  opcionesMetodoPago = OPCIONES_METODO_PAGO;
+
   mostrarmodalAddMod: boolean = false;
   mostrarModalPago: boolean = false;
   formPago:FormGroup;
@@ -54,17 +84,50 @@ export class DetalleClientes {
     private Globales:GlobalesService,
     private clientesService: ClientesService,
     private pagosClienteService: PagosClienteService,
+    private mensualidadesService: MensualidadesService,
+    private recibosService: RecibosService,
     private confirmationService: ConfirmationService,
   ){
     this.formPago = new FormGroup({
       monto: new FormControl('', [Validators.required]),
+      fecha: new FormControl(new Date()),
+      metodoPago: new FormControl(''),
+      obs: new FormControl(''),
+    });
+
+    this.formPagarMensualidad = new FormGroup({
+      fecha: new FormControl(new Date(), [Validators.required]),
+      metodoPago: new FormControl('', [Validators.required]),
       obs: new FormControl(''),
     });
   }
 
   campoInvalido(campo: string): boolean {
     const control = this.formPago.get(campo);
-    return !!(control && control.invalid && control.dirty);
+    return !!(control && control.invalid && (control.dirty || control.touched));
+  }
+
+  campoInvalidoMensualidad(campo: string): boolean {
+    const control = this.formPagarMensualidad.get(campo);
+    return !!(control && control.invalid && (control.dirty || control.touched));
+  }
+
+  GetEstadoCuentaLabel(estado?: string): string {
+    switch (estado) {
+      case 'VENCIDA':     return 'Vencida';
+      case 'POR_VENCER':  return 'Por vencer';
+      case 'PAGADA':      return 'Pagada';
+      case 'AL_DIA':      return 'Al día';
+      default:            return 'Al día';
+    }
+  }
+
+  GetEstadoCuentaSeverity(estado?: string): 'success' | 'warn' | 'danger' {
+    switch (estado) {
+      case 'VENCIDA':     return 'danger';
+      case 'POR_VENCER':  return 'warn';
+      default:            return 'success'; // AL_DIA y PAGADA
+    }
   }
 
   ngAfterViewInit(){
@@ -100,6 +163,28 @@ export class DetalleClientes {
     this.clientesService.ObtenerCliente(this.DNICliente)
     .subscribe(response => {
       this.cliente = response;
+      this.BuscarMensualidades(); // depende del id numérico, recién disponible acá
+    });
+  }
+
+  BuscarMensualidades(event?: TableLazyLoadEvent) {
+    if(!this.cliente.id) return;
+
+    this.loadingMensualidades = true;
+
+    const pageIndex = (event?.first ?? 0) / (event?.rows ?? 5);
+    const pageSize = event?.rows ?? 5;
+
+    this.filtroMensualidadesActual = new FiltroMensualidades({
+      pagina: pageIndex + 1,
+      tamanioPagina: pageSize,
+      idCliente: this.cliente.id
+    });
+
+    this.mensualidadesService.ObtenerMensualidades(this.filtroMensualidadesActual).subscribe(response => {
+      this.mensualidades = response.registros;
+      this.totalRecordsMensualidades = response.total;
+      this.loadingMensualidades = false;
     });
   }
 
@@ -179,7 +264,7 @@ export class DetalleClientes {
   }
 
   AgregarPago(){
-    this.formPago.reset();
+    this.formPago.reset({ monto: '', fecha: new Date(), metodoPago: '', obs: '' });
     this.mostrarModalPago = true;
   }
 
@@ -214,12 +299,23 @@ export class DetalleClientes {
   }
 
   GuardarPago(){
-    if(this.formPago.invalid) return;
-   
-    let nuevoPago = new PagoCliente();
-    nuevoPago.monto = this.Globales.EstandarizarDecimal(this.formPago.value.monto);
-    nuevoPago.obs = this.formPago.value.obs;
-    nuevoPago.idCliente = this.cliente.id;
+    if(this.formPago.invalid){
+      this.formPago.markAllAsTouched();
+      this.Notificaciones.Warn("Completá los campos requeridos");
+      return;
+    }
+
+    // El backend espera metodo_pago en snake_case para este endpoint (ver
+    // handoff §6.2) mientras que la lectura (Obtener) devuelve metodoPago
+    // en camelCase. Por eso acá se arma un objeto plano en vez de mandar
+    // la instancia de PagoCliente directo.
+    const nuevoPago = {
+      idCliente: this.cliente.id,
+      monto: this.Globales.EstandarizarDecimal(this.formPago.value.monto),
+      fecha: this.formPago.value.fecha,
+      metodo_pago: this.formPago.value.metodoPago,
+      obs: this.formPago.value.obs
+    };
 
     this.pagosClienteService.Agregar(nuevoPago)
     .subscribe(response => {
@@ -230,6 +326,53 @@ export class DetalleClientes {
       }else{
         this.Notificaciones.Warn(response);
       }
+    });
+  }
+
+  AbrirPagarMensualidad(mensualidad:Mensualidad){
+    this.mensualidadSeleccionada = mensualidad;
+    this.formPagarMensualidad.reset({ fecha: new Date(), metodoPago: '', obs: '' });
+    this.mostrarModalPagarMensualidad = true;
+  }
+
+  GuardarPagoMensualidad(){
+    if(this.formPagarMensualidad.invalid){
+      this.formPagarMensualidad.markAllAsTouched();
+      this.Notificaciones.Warn("Completá los campos requeridos");
+      return;
+    }
+
+    const data = {
+      fecha_pago: this.formPagarMensualidad.value.fecha,
+      metodo_pago: this.formPagarMensualidad.value.metodoPago,
+      obs: this.formPagarMensualidad.value.obs
+    };
+
+    this.mensualidadesService.Pagar(this.mensualidadSeleccionada!.id!, data)
+    .subscribe(response => {
+      if(response == "OK"){
+        this.Notificaciones.Success("Mensualidad pagada correctamente");
+        this.mostrarModalPagarMensualidad = false;
+        this.BuscarMensualidades();
+      }else{
+        this.Notificaciones.Warn(response);
+      }
+    });
+  }
+
+  VerRecibo(tipo:'mensualidad'|'pago', refId?:number){
+    if(!refId) return;
+
+    this.recibosService.Emitir(tipo, refId).subscribe(recibo => {
+      if(!recibo?.id){
+        this.Notificaciones.Error("No se pudo emitir el recibo");
+        return;
+      }
+
+      this.recibosService.Descargar(recibo.id).subscribe(blob => {
+        const url = window.URL.createObjectURL(blob);
+        window.open(url, '_blank');
+      });
     });
   }
 }

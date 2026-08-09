@@ -1,0 +1,42 @@
+<div class="contenedor">
+    <div class="cabecera">
+        <h4>Balance</h4>
+
+        <div class="filtros">
+            <p-floatlabel variant="in">
+                <p-datepicker [(ngModel)]="desde" view="month" dateFormat="mm/yy" [appendTo]="'body'" />
+                <label>Desde</label>
+            </p-floatlabel>
+
+            <p-floatlabel variant="in">
+                <p-datepicker [(ngModel)]="hasta" view="month" dateFormat="mm/yy" [appendTo]="'body'" />
+                <label>Hasta</label>
+            </p-floatlabel>
+
+            <p-button label="Buscar" icon="pi pi-search" size="small" (onClick)="Buscar()" [loading]="loading" />
+        </div>
+    </div>
+
+    <div class="totales">
+        <div class="tarjeta cobrado">
+            <span>Cobrado</span>
+            <h3>${{ totalCobrado | decimalFormat }}</h3>
+        </div>
+        <div class="tarjeta pendiente">
+            <span>Pendiente</span>
+            <h3>${{ totalPendiente | decimalFormat }}</h3>
+        </div>
+        <div class="tarjeta total">
+            <span>Total del período</span>
+            <h3>${{ (totalCobrado + totalPendiente) | decimalFormat }}</h3>
+        </div>
+    </div>
+
+    <div class="grafico">
+        @if (resumen.length > 0) {
+            <p-chart type="bar" [data]="chartData" [options]="chartOptions" [style]="{ height: '350px' }" />
+        } @else if (!loading) {
+            <p class="vacio">No hay datos para el período seleccionado.</p>
+        }
+    </div>
+</div>

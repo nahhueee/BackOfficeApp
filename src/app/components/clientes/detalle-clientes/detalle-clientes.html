@@ -61,17 +61,64 @@
     </div>
     <div class="der">
         <div class="cabecera-tabla">
+            <h4>Mensualidades</h4>
+        </div>
+        <p-divider />
+
+        <p-table
+        class="tabla"
+        [value]="mensualidades"
+        [lazy]="true"
+        [paginator]="true"
+        [totalRecords]="totalRecordsMensualidades"
+        (onLazyLoad)="BuscarMensualidades($event)"
+        [loading]="loadingMensualidades"
+        [rows]="5"
+        [tableStyle]="{ 'width': '100%' }"
+        tableStyleClass="auto-table">
+
+            <ng-template #header>
+                <tr>
+                    <th>Período</th>
+                    <th>Monto</th>
+                    <th>Vencimiento</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </ng-template>
+            <ng-template #body let-mensualidad>
+                <tr>
+                    <td>{{ mensualidad.periodo | date: 'MM/yyyy' }}</td>
+                    <td>${{ mensualidad.monto | decimalFormat }}</td>
+                    <td>{{ mensualidad.fechaVencimiento | date: 'dd/MM/yyyy' }}</td>
+                    <td>
+                        <p-tag [value]="GetEstadoCuentaLabel(mensualidad.estado)" [severity]="GetEstadoCuentaSeverity(mensualidad.estado)" />
+                    </td>
+                    <td>
+                        <div class="acciones">
+                            @if(!mensualidad.fechaPago){
+                                <p-button severity="success" styleClass="p-button-sm" [rounded]="true" [outlined]="true" icon="pi pi-dollar" (click)="AbrirPagarMensualidad(mensualidad)" pTooltip="Pagar" tooltipPosition="bottom" />
+                            } @else {
+                                <p-button severity="primary" styleClass="p-button-sm" [rounded]="true" [outlined]="true" icon="pi pi-file-pdf" (click)="VerRecibo('mensualidad', mensualidad.id)" pTooltip="Recibo" tooltipPosition="bottom" />
+                            }
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+        </p-table>
+
+        <div class="cabecera-tabla">
             <h4>Pagos Realizados</h4>
-            <p-button 
-            label="Nuevo Pago"  
-            size="small" 
-            icon="pi pi-plus" 
+            <p-button
+            label="Nuevo Pago"
+            size="small"
+            icon="pi pi-plus"
             severity="primary"
             (onClick)="AgregarPago()"/>
         </div>
         <p-divider />
 
-        <p-table 
+        <p-table
         class="tabla"
         [value]="pagos"
         [lazy]="true"
@@ -80,25 +127,28 @@
         (onLazyLoad)="BuscarPagos($event)"
         [loading]="loading"
         [rows]="5"
-        [tableStyle]="{ 'width': '100%' }" 
+        [tableStyle]="{ 'width': '100%' }"
         tableStyleClass="auto-table">
-        
+
             <ng-template #header>
                 <tr>
                     <th>Fecha</th>
                     <th>Monto</th>
+                    <th>Método</th>
                     <th>Obs</th>
-                    <th>Borrar</th>
+                    <th>Acciones</th>
                 </tr>
             </ng-template>
             <ng-template #body let-pago>
                 <tr>
                     <td>{{ pago.fecha | date: 'dd/MM/yyyy' }}</td>
                     <td>${{ pago.monto | decimalFormat }}</td>
+                    <td>{{ pago.metodoPago }}</td>
                     <td>{{ pago.obs }}</td>
                     <td>
                         <div class="acciones">
-                            <p-button severity="danger" styleClass="p-button-sm" [rounded]="true" [outlined]="true" icon="pi pi-trash" (click)="EliminarPago($event, pago.id)" />
+                            <p-button severity="primary" styleClass="p-button-sm" [rounded]="true" [outlined]="true" icon="pi pi-file-pdf" (click)="VerRecibo('pago', pago.id)" pTooltip="Recibo" tooltipPosition="bottom" />
+                            <p-button severity="danger" styleClass="p-button-sm" [rounded]="true" [outlined]="true" icon="pi pi-trash" (click)="EliminarPago($event, pago.id)" pTooltip="Borrar" tooltipPosition="bottom" />
                         </div>
                     </td>
                 </tr>
@@ -116,12 +166,24 @@
         </div>
     </ng-template>
     <form autocomplete="off" class="formulario" [formGroup]="formPago" (keyup.enter)='GuardarPago()'>
+        <div class="fila">
+            <p-floatlabel variant="in">
+                <input #montoInput pInputText formControlName="monto" [imask]="decimal_mask" [pAutoFocus]="true"  />
+                <label>Monto</label>
+                @if(campoInvalido('monto')){
+                    <small class="error">Monto es requerido.</small>
+                }
+            </p-floatlabel>
+
+            <p-floatlabel variant="in">
+                <p-datepicker formControlName="fecha" dateFormat="dd/mm/yy" [appendTo]="'body'" />
+                <label>Fecha</label>
+            </p-floatlabel>
+        </div>
+
         <p-floatlabel variant="in">
-            <input #montoInput pInputText formControlName="monto" [imask]="decimal_mask" [pAutoFocus]="true"  />
-            <label>Monto</label>
-            @if(campoInvalido('monto')){
-                <small class="error">Monto es requerido.</small>
-            }
+            <p-select [options]="opcionesMetodoPago" optionValue="value" optionLabel="label" formControlName="metodoPago" [appendTo]="'body'" [style]="{ width: '100%' }" />
+            <label>Método de pago</label>
         </p-floatlabel>
 
         <p-floatlabel variant="in">
@@ -132,6 +194,42 @@
     <div class="botones">
         <p-button label="Cancelar" severity="secondary" (click)="mostrarModalPago = false" />
         <p-button label="Guardar" (click)="GuardarPago()" />
+    </div>
+</p-dialog>
+
+<!-- Modal Pagar Mensualidad -->
+<p-dialog [modal]="true" [(visible)]="mostrarModalPagarMensualidad" [style]="{ width: '25rem' }">
+    <ng-template #header>
+        <div class="modal-header">
+            <i class="pi pi-dollar"></i>
+            <span>Pagar Mensualidad</span>
+        </div>
+    </ng-template>
+    <form autocomplete="off" class="formulario" [formGroup]="formPagarMensualidad" (keyup.enter)='GuardarPagoMensualidad()'>
+        <p-floatlabel variant="in">
+            <p-datepicker formControlName="fecha" dateFormat="dd/mm/yy" [appendTo]="'body'" />
+            <label>Fecha de pago</label>
+            @if(campoInvalidoMensualidad('fecha')){
+                <small class="error">La fecha es requerida.</small>
+            }
+        </p-floatlabel>
+
+        <p-floatlabel variant="in">
+            <p-select [options]="opcionesMetodoPago" optionValue="value" optionLabel="label" formControlName="metodoPago" [appendTo]="'body'" [style]="{ width: '100%' }" />
+            <label>Método de pago</label>
+            @if(campoInvalidoMensualidad('metodoPago')){
+                <small class="error">El método de pago es requerido.</small>
+            }
+        </p-floatlabel>
+
+        <p-floatlabel variant="in">
+            <input pInputText formControlName="obs"/>
+            <label>Observación</label>
+        </p-floatlabel>
+    </form>
+    <div class="botones">
+        <p-button label="Cancelar" severity="secondary" (click)="mostrarModalPagarMensualidad = false" />
+        <p-button label="Guardar" (click)="GuardarPagoMensualidad()" />
     </div>
 </p-dialog>
 

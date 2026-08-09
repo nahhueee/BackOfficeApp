@@ -15,11 +15,13 @@ export class FiltroGral{
 
 export class FiltroActualizacion extends FiltroGral {
   idApp: number | null = null;
+  tipo: 'backend' | 'frontend' | null = null;
 
   constructor(data?: Partial<FiltroActualizacion>) {
     super(data); // Inicializa propiedades heredadas
     if (data) {
       this.idApp = data.idApp ?? null;
+      this.tipo  = data.tipo ?? null;
     }
   }
 }

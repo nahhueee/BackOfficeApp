@@ -35,4 +35,22 @@ export class AplicacionesService {
     return this.apiService.delete(`appscliente/rollback-front/${terminal}/${idApp}`)
   }
   //#endregion
+
+  //#region PAUSA
+  PausarTerminal(terminal: string, idApp: number): Observable<any> {
+    return this.apiService.put('appscliente/pausar', { terminal, idApp })
+  }
+  DespausarTerminal(terminal: string, idApp: number): Observable<any> {
+    return this.apiService.put('appscliente/despausar', { terminal, idApp })
+  }
+  //#endregion
+
+  //#region CANARY
+  MarcarCanary(terminal: string, idApp: number): Observable<any> {
+    return this.apiService.put('appscliente/marcar-canary', { terminal, idApp })
+  }
+  DesmarcarCanary(terminal: string, idApp: number): Observable<any> {
+    return this.apiService.put('appscliente/desmarcar-canary', { terminal, idApp })
+  }
+  //#endregion
 }

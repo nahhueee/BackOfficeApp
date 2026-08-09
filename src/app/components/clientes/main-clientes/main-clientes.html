@@ -24,6 +24,7 @@
                     <th>Nombre</th>
                     <th>Descripcion</th>
                     <th>Alta</th>
+                    <th>Estado</th>
                     <th>Acciones</th>
                 </tr>
             </ng-template>
@@ -33,6 +34,9 @@
                     <td>{{ cliente.nombre }}</td>
                     <td>{{ cliente.descripcion }}</td>
                     <td>{{ cliente.fechaAlta | date: 'dd/MM/yyyy' }}</td>
+                    <td>
+                        <p-tag [value]="GetEstadoCuentaLabel(cliente.estadoCuenta)" [severity]="GetEstadoCuentaSeverity(cliente.estadoCuenta)" />
+                    </td>
                     <td class="acciones">
                         <p-button severity="primary" styleClass="p-button-sm" [rounded]="true" [outlined]="true" icon="pi pi-desktop" (click)="VerAppsCliente(cliente.DNI); op.toggle($event)" pTooltip="Apps" tooltipPosition="bottom" />
                         <p-button severity="primary" styleClass="p-button-sm" [rounded]="true" [outlined]="true" icon="pi pi-id-card" (onClick)="Navegar(cliente.DNI)" pTooltip="Detalles" tooltipPosition="bottom" />

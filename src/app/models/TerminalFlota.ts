@@ -14,6 +14,7 @@ export class TerminalFlota {
     // Último evento de update de cada capa (back y front son streams independientes).
     ultimoEventoBack?:     { tipo: string; version: string | null; fecha: Date | null } | null;
     ultimoEventoFront?:    { tipo: string; version: string | null; error: string | null; maquina: string | null; fecha: Date | null } | null;
+    pausado?:                    boolean;
     esCanary?:                   boolean;
     confirmacionFrontPendiente?: boolean;
     totalBackups?:              number;
@@ -49,6 +50,7 @@ export class TerminalFlota {
                 maquina: data.evento_front_maquina ?? null,
                 fecha:   data.evento_front_fecha ? new Date(data.evento_front_fecha) : null,
             } : null;
+            this.pausado                   = data.pausado === 1 || data.pausado === true;
             this.esCanary                  = data.es_canary === 1 || data.es_canary === true;
             this.confirmacionFrontPendiente = data.confirmacion_front_pendiente === 1 || data.confirmacion_front_pendiente === true;
             this.totalBackups            = data.total_backups ?? 0;

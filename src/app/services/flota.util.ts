@@ -173,8 +173,11 @@ export interface InstalacionFlota {
   totalErrores:      number;
   // Versión del backend: primera que aparezca (sin flag de servidora en DB aún)
   versionBack:       string | null;
+  versionFront:      string | null;
   // Habilitado si al menos una terminal lo está
   habilitado:        boolean;
+  // Pausada si al menos una terminal está pausada
+  pausado:           boolean;
 }
 
 export function agruparPorInstalacion(flota: TerminalFlota[]): InstalacionFlota[] {
@@ -201,10 +204,12 @@ export function agruparPorInstalacion(flota: TerminalFlota[]): InstalacionFlota[
 
     const totalErrores = terminales.reduce((sum, t) => sum + (t.totalErrores ?? 0), 0);
     const versionBack  = terminales.find(t => t.versionBack)?.versionBack ?? null;
+    const versionFront = terminales.find(t => t.versionFront)?.versionFront ?? null;
     const habilitado   = terminales.some(t => t.habilitado === true);
+    const pausado      = terminales.some(t => t.pausado === true);
     const nombre       = terminales[0].cliente ?? `DNI ${dni}`;
 
-    instalaciones.push({ DNI: dni, nombre, terminales, heartbeatSeverity, backupEstado, totalErrores, versionBack, habilitado });
+    instalaciones.push({ DNI: dni, nombre, terminales, heartbeatSeverity, backupEstado, totalErrores, versionBack, versionFront, habilitado, pausado });
   }
 
   // Mantener el orden original del backend (por c.nombre), igual que ObtenerFlota.
