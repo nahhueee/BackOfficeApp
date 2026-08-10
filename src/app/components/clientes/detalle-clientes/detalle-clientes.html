@@ -11,12 +11,12 @@
                 <p>{{cliente.descripcion}}</p>
             </div>
                 
-            <p-button 
-            label="Editar Datos"  
-            size="small" 
-            icon="pi pi-pencil" 
+            <p-button
+            label="Editar Datos"
+            size="small"
+            icon="pi pi-pencil"
             severity="primary"
-            (onClick)="mostrarmodalAddMod = true"/>
+            (onClick)="AbrirEditarCliente()"/>
         </div>
 
         @for (item of cliente.apps; track $index) {
@@ -241,5 +241,5 @@
             <span>Editar Cliente</span>
         </div>
     </ng-template>
-    <app-addmod-clientes [cliente]="cliente" (cerrar)="RecargarDatos($event)"/>
+    <app-addmod-clientes [cliente]="clienteParaEditar" (cerrar)="RecargarDatos($event)"/>
 </p-dialog>

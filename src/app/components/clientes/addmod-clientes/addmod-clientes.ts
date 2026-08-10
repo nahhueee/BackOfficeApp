@@ -19,10 +19,14 @@ export class AddmodClientes {
   @Output() cerrar = new EventEmitter<boolean>(); //True: si hay que actualizar, False: si no hay que actualizar
   @Input() set cliente(value: Cliente | undefined) { //Cliente a editar
     if (value){
-      this.formulario.patchValue(value); //Si se envía un valor para editar completamos el fornulario
-      // montoMensual llega como number; el input con imask espera el string
-      // ya formateado (mismo formato que muestra el mask: '.' miles, ',' decimales).
+      // Un solo patchValue: montoMensual llega como number desde Cliente,
+      // pero el control con [imask] exige siempre un string (si le pasás
+      // un number, la directiva tira "value should be string"). Antes se
+      // hacía un patchValue(value) con el number crudo y después un segundo
+      // patchValue pisándolo con el string formateado — pero ese primer
+      // valor crudo ya le llegaba al accessor de imask y explotaba.
       this.formulario.patchValue({
+        ...value,
         montoMensual: (value.montoMensual ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
       });
       this.clienteSeleccionado = value;

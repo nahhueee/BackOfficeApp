@@ -104,11 +104,26 @@
         background-color: var(--surface-e) !important;
         border-color: var(--surface-g) !important;
     }
+    // Zebra: velo vía box-shadow inset en vez de pisar background-color.
+    // No compite en especificidad con la regla de arriba (background-color
+    // vs box-shadow son propiedades distintas) y no depende de color-mix,
+    // cuyo soporte no pude confirmar en el navegador real. El valor de modo
+    // oscuro está en una regla aparte más abajo (fuera de este bloque).
+    .p-datatable-tbody > tr:nth-child(even) > td{
+        box-shadow: inset 0 0 0 1000px rgba(0,0,0,.05) !important;
+    }
     .p-paginator{
         margin-top: 10px;
         background-color: var(--surface-e) !important;
         border-color: var(--surface-g) !important;
     }
+}
+
+// Modo oscuro: en vez de oscurecer más (ya está casi negro), se aclara un
+// poco con un velo blanco de baja opacidad — el mismo patrón que usan los
+// temas oscuros para marcar "elevación" entre superficies.
+:host-context(.dark-mode) ::ng-deep .tabla .p-datatable-tbody > tr:nth-child(even) > td{
+    box-shadow: inset 0 0 0 1000px rgba(255,255,255,.04) !important;
 }
 
 .formulario{

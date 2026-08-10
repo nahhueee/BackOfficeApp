@@ -76,7 +76,13 @@ export class Clientes {
   }
 
   Editar(DNI:string){
-    this.clienteSeleccionado = this.clientes.find(c => c.DNI == DNI);
+    const encontrado = this.clientes.find(c => c.DNI == DNI);
+    // Copia defensiva: el X del p-dialog cierra sin limpiar clienteSeleccionado.
+    // Si se reabre el mismo cliente sin recargar la lista antes, find() devuelve
+    // la misma referencia de objeto y Angular no vuelve a disparar el
+    // @Input set cliente del formulario (misma referencia = "sin cambios"),
+    // dejando cargados los valores tipeados en el intento anterior.
+    this.clienteSeleccionado = encontrado ? { ...encontrado } : undefined;
     this.mostrarmodalAddMod = true;
   }
 

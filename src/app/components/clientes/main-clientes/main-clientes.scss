@@ -8,6 +8,25 @@
     border: 1px solid var(--p-select-border-color);
     border-radius: 8px;
     margin-top: 10px;
+
+    // Zebra: velo vía box-shadow inset en vez de pisar background-color.
+    // No compite en especificidad con nada más y no depende de color-mix,
+    // cuyo soporte no pude confirmar en el navegador real. El valor de modo
+    // oscuro está en una regla aparte, fuera de este bloque.
+    ::ng-deep .p-datatable-tbody > tr:nth-child(even) > td{
+        box-shadow: inset 0 0 0 1000px rgba(0,0,0,.05) !important;
+    }
+}
+
+// Modo oscuro: en vez de oscurecer más (ya está casi negro), se aclara un
+// poco con un velo blanco de baja opacidad — el mismo patrón que usan los
+// temas oscuros para marcar "elevación" entre superficies.
+// :host-context (no "html.dark-mode" suelto): Angular le agrega el
+// atributo de scoping [_ngcontent-xxx] a cada selector de un componente,
+// pero <html> nunca lo tiene (no es parte de ningún template) — por eso
+// "html.dark-mode ..." nunca podía matchear nada, sea cual sea el %.
+:host-context(.dark-mode) .tabla ::ng-deep .p-datatable-tbody > tr:nth-child(even) > td{
+    box-shadow: inset 0 0 0 1000px rgba(255,255,255,.04) !important;
 }
 
 

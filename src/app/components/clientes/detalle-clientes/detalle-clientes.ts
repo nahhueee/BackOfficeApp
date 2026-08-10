@@ -74,6 +74,7 @@ export class DetalleClientes {
   opcionesMetodoPago = OPCIONES_METODO_PAGO;
 
   mostrarmodalAddMod: boolean = false;
+  clienteParaEditar?: Cliente;
   mostrarModalPago: boolean = false;
   formPago:FormGroup;
   decimal_mask: any;
@@ -150,6 +151,14 @@ export class DetalleClientes {
         this.BuscarPagos();
       }
     });
+  }
+
+  AbrirEditarCliente(){
+    // Misma copia defensiva que en main-clientes.ts: el X del p-dialog no
+    // limpia la referencia, así que sin esto reabrir el mismo cliente tras
+    // cancelar dejaría el formulario con lo tipeado en el intento anterior.
+    this.clienteParaEditar = { ...this.cliente };
+    this.mostrarmodalAddMod = true;
   }
 
   RecargarDatos(valor:boolean){
