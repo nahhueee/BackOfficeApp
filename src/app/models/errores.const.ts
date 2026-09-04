@@ -14,6 +14,9 @@ export enum CodigoError {
   APPCLIENTE_CREACION_ERROR = 'APPCLIENTE_CREACION_ERROR',
   NOT_FOUND                 = 'NOT_FOUND',
   INTERNAL_ERROR            = 'INTERNAL_ERROR',
+  LOGIN_INVALIDO            = 'LOGIN_INVALIDO',
+  VENTA_FACTURADA_REQUIERE_NC = 'VENTA_FACTURADA_REQUIERE_NC',
+  FRONT_ERROR               = 'FRONT_ERROR',
   HEARTBEAT_FALLIDO         = 'HEARTBEAT_FALLIDO',
   BACKUP_GENERACION_ERROR   = 'BACKUP_GENERACION_ERROR',
   BACKUP_UPLOAD_ERROR       = 'BACKUP_UPLOAD_ERROR',
@@ -40,6 +43,9 @@ export const SEVERIDAD: Record<string, Severidad> = {
   [CodigoError.APPCLIENTE_CREACION_ERROR]: 'MEDIA',
   [CodigoError.NOT_FOUND]:                 'BAJA',
   [CodigoError.INTERNAL_ERROR]:            'ALTA',
+  [CodigoError.LOGIN_INVALIDO]:            'BAJA',
+  [CodigoError.VENTA_FACTURADA_REQUIERE_NC]: 'BAJA',
+  [CodigoError.FRONT_ERROR]:               'MEDIA',
   [CodigoError.HEARTBEAT_FALLIDO]:         'IGNORAR_REMOTO',
   [CodigoError.BACKUP_GENERACION_ERROR]:   'CRITICA',
   [CodigoError.BACKUP_UPLOAD_ERROR]:       'ALTA',
@@ -52,6 +58,12 @@ export const SEVERIDAD: Record<string, Severidad> = {
   [CodigoError.MIGRATION_ERROR]:           'CRITICA',
 };
 
+// OJO: este mapa es una copia del de EasySalesApi (src/logger/CodigosError.ts).
+// Un codigo que exista alla y falte aca cae en el default IGNORAR_REMOTO y el
+// panel lo pinta como ruido ignorable aunque la terminal lo trate como MEDIA o
+// ALTA — que es lo que pasaba con FRONT_ERROR. Al agregar un codigo nuevo en la
+// terminal, agregarlo tambien aca.
+//
 // Default conservador: si el codigo no esta en el mapa, no se envia.
 export function getSeveridad(codigo: string): Severidad {
   return SEVERIDAD[codigo] ?? 'IGNORAR_REMOTO';
