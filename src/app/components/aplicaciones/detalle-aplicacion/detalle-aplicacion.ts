@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { App } from '../../../models/App';
 import { AplicacionesService } from '../../../services/aplicaciones.service';
 import { Button } from 'primeng/button';
@@ -22,7 +23,7 @@ import { TerminalFlota } from '../../../models/TerminalFlota';
 import { CommonModule } from '@angular/common';
 import { Tabs, TabList, Tab, TabPanels, TabPanel } from 'primeng/tabs';
 import { ErroresService } from '../../../services/errores.service';
-import { ErrorAgregado, ErrorDetalle } from '../../../models/ErrorAgregado';
+import { ErrorAgregado, ErrorDetalle, ErrorHuella } from '../../../models/ErrorAgregado';
 import { getSeveridadTag, getSeveridadLabel } from '../../../models/errores.const';
 import {
   GetHeartbeatSeverity, GetHeartbeatLabel,
@@ -161,10 +162,18 @@ export class DetalleAplicacion implements OnInit {
   // Errores recurrentes
   errores:           ErrorAgregado[] = [];
   loadingErrores:    boolean = false;
-  detalleErrores:    ErrorDetalle[] = [];
   loadingDetalle:    boolean = false;
   errorSeleccionado: ErrorAgregado | null = null;
   mostrarDetalle:    boolean = false;
+
+  // Drill-down en dos niveles: un código agrupa N problemas distintos (huellas),
+  // y cada problema afecta a M instalaciones. Antes era una sola lista plana de
+  // instalaciones, que mezclaba problemas sin relación bajo el mismo código.
+  huellas:           ErrorHuella[]  = [];
+  detalleErrores:    ErrorDetalle[] = [];
+
+  huellaSeleccionada:    ErrorHuella | null = null;
+  mostrarDetalleTecnico: boolean = false;
 
   getSeveridadTag   = getSeveridadTag;
   getSeveridadLabel = getSeveridadLabel;
@@ -539,15 +548,49 @@ export class DetalleAplicacion implements OnInit {
     this.errorSeleccionado = error;
     this.mostrarDetalle    = true;
     this.loadingDetalle    = true;
+    this.huellas           = [];
     this.detalleErrores    = [];
 
-    this.erroresService.ObtenerDetalleError(this.idApp, error.codigo).subscribe({
-      next: (rows) => {
-        this.detalleErrores  = rows;
-        this.loadingDetalle  = false;
+    // Las dos vistas del mismo código se piden juntas: la lista de problemas es lo
+    // que se muestra, y el detalle por instalación queda cacheado para cuando se
+    // abra un problema — así el segundo nivel no espera otra request.
+    forkJoin({
+      huellas:  this.erroresService.ObtenerHuellasPorCodigo(this.idApp, error.codigo),
+      detalles: this.erroresService.ObtenerDetalleError(this.idApp, error.codigo),
+    }).subscribe({
+      next: ({ huellas, detalles }) => {
+        this.huellas        = huellas;
+        this.detalleErrores = detalles;
+        this.loadingDetalle = false;
       },
       error: () => { this.loadingDetalle = false; }
     });
+  }
+
+  /** Segundo nivel: detalle técnico de un problema + instalaciones que lo sufren. */
+  VerDetalleHuella(huella: ErrorHuella) {
+    this.huellaSeleccionada    = huella;
+    this.mostrarDetalleTecnico = true;
+  }
+
+  /** Instalaciones afectadas por el problema abierto (ya vienen cargadas). */
+  get instalacionesDeHuella(): ErrorDetalle[] {
+    if (!this.huellaSeleccionada) return [];
+    return this.detalleErrores.filter(d => d.huella === this.huellaSeleccionada!.huella);
+  }
+
+  /**
+   * Filas anteriores a la migración fase 7 (o de terminales todavía sin
+   * actualizar) llegan con huella vacía y sin detalle: se marcan para que no se
+   * confundan con un problema identificado.
+   */
+  EsHuellaLegacy(huella: ErrorHuella): boolean {
+    return !huella.huella;
+  }
+
+  FormatearFechaHora(fecha: Date | null): string {
+    if (!fecha) return '—';
+    return new Date(fecha).toLocaleString('es-AR');
   }
 
   FormatearFecha(fecha: Date | null): string {

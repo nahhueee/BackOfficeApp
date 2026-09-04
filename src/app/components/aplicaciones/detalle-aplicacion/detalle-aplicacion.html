@@ -582,31 +582,43 @@
     </div>
   </ng-template>
 
+  <!-- Un código agrupa problemas distintos: se listan por huella, no por instalación. -->
   <p-table
     class="tabla"
-    [value]="detalleErrores"
+    [value]="huellas"
     [loading]="loadingDetalle"
     [tableStyle]="{ 'width': '100%' }"
     tableStyleClass="auto-table">
     <ng-template pTemplate="header">
       <tr>
-        <th>Instalación</th>
-        <th>DNI</th>
+        <th>Problema</th>
+        <th>Origen</th>
         <th>Ocurrencias</th>
-        <th>Primera vez</th>
+        <th>Instalaciones</th>
         <th>Última vez</th>
-        <th>Último mensaje</th>
+        <th></th>
       </tr>
     </ng-template>
-    <ng-template pTemplate="body" let-d>
-      <tr>
-        <td>{{ d.cliente }}</td>
-        <td class="sin-dato">{{ d.DNI }}</td>
-        <td><p-tag [value]="d.cantidad" severity="secondary" /></td>
-        <td class="sin-dato">{{ FormatearFecha(d.primeraOcurrencia) }}</td>
-        <td class="sin-dato">{{ FormatearFecha(d.ultimaOcurrencia) }}</td>
-        <td class="mensaje-error" [pTooltip]="d.mensaje" tooltipPosition="top">
-          {{ d.mensaje ? (d.mensaje.length > 60 ? d.mensaje.slice(0, 60) + '…' : d.mensaje) : '—' }}
+    <ng-template pTemplate="body" let-h>
+      <tr class="fila-problema" (click)="VerDetalleHuella(h)">
+        <td class="mensaje-error" [pTooltip]="h.mensaje" tooltipPosition="top">
+          {{ h.mensaje ? (h.mensaje.length > 60 ? h.mensaje.slice(0, 60) + '…' : h.mensaje) : '—' }}
+        </td>
+        <td>
+          @if (h.origen) {
+            <span class="origen-error">{{ h.origen }}</span>
+          } @else if (EsHuellaLegacy(h)) {
+            <span class="sin-dato" pTooltip="Registrado antes de que las terminales enviaran el detalle técnico"
+                  tooltipPosition="top">sin detalle</span>
+          } @else {
+            <span class="sin-dato">—</span>
+          }
+        </td>
+        <td><p-tag [value]="h.cantidadTotal" severity="secondary" /></td>
+        <td class="sin-dato">{{ h.instalacionesAfectadas }}</td>
+        <td class="sin-dato">{{ FormatearFecha(h.ultimaOcurrencia) }}</td>
+        <td class="col-accion">
+          <i class="pi pi-angle-right"></i>
         </td>
       </tr>
     </ng-template>
@@ -616,6 +628,104 @@
       </tr>
     </ng-template>
   </p-table>
+</p-dialog>
+
+<!-- ── Dialog detalle técnico de un problema ─────────────────────────────── -->
+<p-dialog
+  [modal]="true"
+  [(visible)]="mostrarDetalleTecnico"
+  [style]="{ width: '50rem' }"
+  [draggable]="false">
+  <ng-template #header>
+    <div class="modal-header">
+      <i class="pi pi-code"></i>
+      <span>Detalle del problema</span>
+    </div>
+  </ng-template>
+
+  @if (huellaSeleccionada) {
+    <p class="problema-mensaje">{{ huellaSeleccionada.mensaje || '—' }}</p>
+
+    @if (huellaSeleccionada.tieneDatos) {
+      <div class="detalle-grid">
+        @if (huellaSeleccionada.modulo) {
+          <div class="detalle-item">
+            <label>Módulo</label>
+            <span class="detalle-mono">
+              {{ huellaSeleccionada.modulo }}@if (huellaSeleccionada.metodo) { · {{ huellaSeleccionada.metodo }} }
+            </span>
+          </div>
+        }
+        @if (huellaSeleccionada.route) {
+          <div class="detalle-item">
+            <label>Ruta</label>
+            <span class="detalle-mono">
+              @if (huellaSeleccionada.metodoHttp) { {{ huellaSeleccionada.metodoHttp }} }{{ huellaSeleccionada.route }}
+            </span>
+          </div>
+        }
+        @if (huellaSeleccionada.pantalla) {
+          <div class="detalle-item">
+            <label>Pantalla</label>
+            <span class="detalle-mono">{{ huellaSeleccionada.pantalla }}</span>
+          </div>
+        }
+        <div class="detalle-item">
+          <label>Primera vez</label>
+          <span class="detalle-mono">{{ FormatearFechaHora(huellaSeleccionada.primeraOcurrencia) }}</span>
+        </div>
+      </div>
+
+      @if (huellaSeleccionada.causa) {
+        <div class="detalle-bloque">
+          <label>Causa original</label>
+          <p class="detalle-mono detalle-mono--muted">{{ huellaSeleccionada.causa }}</p>
+        </div>
+      }
+
+      @if (huellaSeleccionada.stack) {
+        <div class="detalle-bloque">
+          <label>Stack</label>
+          <pre class="stack-box">{{ huellaSeleccionada.stack }}</pre>
+        </div>
+      }
+    } @else {
+      <p class="detalle-vacio">
+        Sin detalle técnico. Es un registro anterior a la actualización que empezó a
+        enviarlo, o la terminal todavía no está actualizada.
+      </p>
+    }
+
+    <div class="detalle-bloque">
+      <label>Instalaciones afectadas</label>
+      <table class="tabla-interna">
+        <thead>
+          <tr>
+            <th>Instalación</th>
+            <th>DNI</th>
+            <th>Ocurrencias</th>
+            <th>Primera vez</th>
+            <th>Última vez</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of instalacionesDeHuella; track d.DNI) {
+            <tr>
+              <td>{{ d.cliente }}</td>
+              <td class="sin-dato">{{ d.DNI }}</td>
+              <td>{{ d.cantidad }}</td>
+              <td class="sin-dato">{{ FormatearFecha(d.primeraOcurrencia) }}</td>
+              <td class="sin-dato">{{ FormatearFecha(d.ultimaOcurrencia) }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="sin-terminales">Sin instalaciones afectadas</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
 </p-dialog>
 
 <!-- ── Modal Nueva / Editar Actualización ─────────────────────────────── -->
