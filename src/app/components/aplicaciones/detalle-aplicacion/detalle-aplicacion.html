@@ -301,7 +301,7 @@
                           <th>DB</th>
                           <th>Activo</th>
                           <th>Errores</th>
-                          <th>LAN</th>
+                          <th pTooltip="Puestos activos en las últimas 24 h / puestos registrados" tooltipPosition="top">LAN</th>
                           <th>Heartbeat</th>
                           <th>Update back</th>
                           <th>Update front</th>
@@ -312,7 +312,17 @@
                       <tbody>
                         @for (t of inst.terminales; track t.terminal) {
                           <tr>
-                            <td>
+                            <td class="sin-salto">
+                              <p-button
+                                [icon]="puestosAbiertos[t.terminal!] ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                                severity="secondary"
+                                [text]="true"
+                                [rounded]="true"
+                                size="small"
+                                ariaLabel="Ver puestos"
+                                pTooltip="Ver puestos (PCs)"
+                                tooltipPosition="right"
+                                (onClick)="TogglePuestos(t)" />
                               <span [pTooltip]="t.terminal" tooltipPosition="top" class="terminal-id">
                                 {{ GetTerminalCorta(t.terminal) }}
                               </span>
@@ -344,7 +354,13 @@
                                 <span class="sin-dato">0</span>
                               }
                             </td>
-                            <td>{{ t.terminalesLanActivas ?? '—' }}</td>
+                            <td class="sin-salto">
+                              @if ((t.puestosTotal ?? 0) > 0) {
+                                {{ t.puestosActivos }} / {{ t.puestosTotal }}
+                              } @else {
+                                {{ t.terminalesLanActivas ?? '—' }}
+                              }
+                            </td>
                             <td>
                               <p-tag
                                 [value]="GetHeartbeatLabel(t.ultimoHeartbeat)"
@@ -456,6 +472,53 @@
                               }
                             </td>
                           </tr>
+
+                          @if (puestosAbiertos[t.terminal!]) {
+                            <tr>
+                              <td colspan="12" class="puestos-celda">
+                                @if (puestosCargando[t.terminal!]) {
+                                  <span class="sin-dato"><i class="pi pi-spin pi-spinner"></i> Cargando puestos…</span>
+                                } @else if (puestosError[t.terminal!]) {
+                                  <span class="sin-dato">No se pudieron cargar los puestos.</span>
+                                } @else if (!puestos[t.terminal!]?.length) {
+                                  <span class="sin-dato">Esta terminal todavía no informó sus puestos.</span>
+                                } @else {
+                                  <table class="tabla-puestos">
+                                    <thead>
+                                      <tr>
+                                        <th>Puesto</th>
+                                        <th>Servidor</th>
+                                        <th>SO</th>
+                                        <th>Frontend</th>
+                                        <th>Último visto</th>
+                                        <th>Estado</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      @for (p of puestos[t.terminal!]; track p.puestoId) {
+                                        <tr>
+                                          <td>{{ p.nombre || p.hostname || '—' }}</td>
+                                          <td>{{ p.esServidor ? 'Sí' : 'No' }}</td>
+                                          <td>{{ p.so ?? '—' }}</td>
+                                          <td>
+                                            @if (EsFrontDesactualizado(p, t)) {
+                                              <p-tag [value]="p.versionFront!" severity="warn" pTooltip="Distinta de la release vigente" tooltipPosition="top" />
+                                            } @else {
+                                              {{ p.versionFront ?? '—' }}
+                                            }
+                                          </td>
+                                          <td>{{ GetHeartbeatLabel(p.ultimoVisto) }}</td>
+                                          <td>
+                                            <p-tag [value]="p.activo ? 'Activo' : 'Inactivo'" [severity]="p.activo ? 'success' : 'secondary'" />
+                                          </td>
+                                        </tr>
+                                      }
+                                    </tbody>
+                                  </table>
+                                }
+                              </td>
+                            </tr>
+                          }
                         }
                       </tbody>
                     </table>

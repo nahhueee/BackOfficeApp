@@ -20,6 +20,7 @@ import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { TerminalFlota } from '../../../models/TerminalFlota';
+import { Puesto } from '../../../models/Puesto';
 import { CommonModule } from '@angular/common';
 import { Tabs, TabList, Tab, TabPanels, TabPanel } from 'primeng/tabs';
 import { ErroresService } from '../../../services/errores.service';
@@ -92,6 +93,14 @@ export class DetalleAplicacion implements OnInit {
   rollbackFrontEnProceso: string | null = null;
   pausarEnProceso: string | null = null;
   canaryEnProceso: string | null = null;
+
+  // Puestos (PCs) por terminal: se cargan al abrir cada terminal
+  puestosAbiertos: { [terminal: string]: boolean } = {};
+  puestos:         { [terminal: string]: Puesto[] | undefined } = {};
+  puestosCargando: { [terminal: string]: boolean } = {};
+  puestosError:    { [terminal: string]: boolean } = {};
+  // Última release de front publicada en canary o producción (la vigente de una terminal canary)
+  versionFrontCanary: string | null = null;
 
   // Diálogo de pausa / despausa
   pausaDialogVisible    = false;
@@ -217,6 +226,7 @@ export class DetalleAplicacion implements OnInit {
       this.ObtenerApp();
       this.BuscarActualizaciones();
       this.CargarFlota();
+      this.CargarVersionFrontCanary();
       this.CargarErrores();
     }
   }
@@ -423,6 +433,7 @@ export class DetalleAplicacion implements OnInit {
   CargarFlota() {
     if (this.idApp == 0) return;
     this.loadingFlota = true;
+    this.puestosAbiertos = {};
 
     this.aplicacionesService.ObtenerFlota(this.idApp).subscribe({
       next: (rows: any[]) => {
@@ -433,6 +444,44 @@ export class DetalleAplicacion implements OnInit {
       },
       error: () => { this.loadingFlota = false; }
     });
+  }
+
+  // ─── Puestos ─────────────────────────────────────────────────────────────
+
+  TogglePuestos(t: TerminalFlota) {
+    const terminal = t.terminal;
+    if (!terminal) return;
+
+    this.puestosAbiertos[terminal] = !this.puestosAbiertos[terminal];
+    if (!this.puestosAbiertos[terminal]) return;
+
+    this.puestosCargando[terminal] = true;
+    this.puestosError[terminal]    = false;
+    this.aplicacionesService.ObtenerPuestos(terminal, this.idApp).subscribe({
+      next: (rows: any[]) => {
+        this.puestos[terminal]         = rows.map(r => new Puesto(r));
+        this.puestosCargando[terminal] = false;
+      },
+      error: () => {
+        this.puestosError[terminal]    = true;
+        this.puestosCargando[terminal] = false;
+      }
+    });
+  }
+
+  CargarVersionFrontCanary() {
+    const filtro = new FiltroActualizacion({ pagina: 1, tamanioPagina: 20, idApp: this.idApp, tipo: 'frontend' });
+    this.actualizacionesService.ObtenerActalizaciones(filtro).subscribe(response => {
+      const vigente = (response.registros as Actualizacion[])
+        .find(a => a.estado === 'produccion' || a.estado === 'canary');
+      this.versionFrontCanary = vigente?.version ?? null;
+    });
+  }
+
+  // Front distinto de la release vigente de esa terminal (se marca en ámbar).
+  EsFrontDesactualizado(p: Puesto, t: TerminalFlota): boolean {
+    const vigente = t.esCanary ? this.versionFrontCanary : this.app.versionFrontend;
+    return !!vigente && !!p.versionFront && p.versionFront !== vigente;
   }
 
   aplicarFiltros() {

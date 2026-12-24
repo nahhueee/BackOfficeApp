@@ -10,6 +10,8 @@ export class TerminalFlota {
     tiempoActivo?:         number;
     erroresRecientes?:     number;
     terminalesLanActivas?: number;
+    puestosTotal?:         number;
+    puestosActivos?:       number;
     totalErrores?:         number;
     // Último evento de update de cada capa (back y front son streams independientes).
     ultimoEventoBack?:     { tipo: string; version: string | null; fecha: Date | null } | null;
@@ -37,6 +39,8 @@ export class TerminalFlota {
             this.tiempoActivo         = data.tiempo_activo;
             this.erroresRecientes     = data.errores_recientes;
             this.terminalesLanActivas = data.terminales_lan_activas;
+            this.puestosTotal         = data.puestos_total ?? 0;
+            this.puestosActivos       = data.puestos_activos ?? 0;
             this.totalErrores         = data.total_errores;
             this.ultimoEventoBack     = data.evento_back_tipo ? {
                 tipo:    data.evento_back_tipo,

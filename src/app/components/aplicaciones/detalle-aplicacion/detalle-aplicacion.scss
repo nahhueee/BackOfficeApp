@@ -338,6 +338,24 @@
 //#endregion
 
 
+//#region Flota — puestos de una terminal
+
+.tabla-interna td.puestos-celda {
+  padding: 4px 14px 12px 48px;
+}
+
+.tabla-interna td.sin-salto {
+  white-space: nowrap;
+}
+
+.tabla-puestos {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+//#endregion
+
+
 //#region Flota — elementos comunes
 
 .terminal-id {

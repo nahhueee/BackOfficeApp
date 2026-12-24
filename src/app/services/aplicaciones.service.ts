@@ -18,6 +18,9 @@ export class AplicacionesService {
   ObtenerFlota(idApp:number): Observable<any> {
     return this.apiService.get(`appscliente/flota/${idApp}`)
   }
+  ObtenerPuestos(terminal:string, idApp:number): Observable<any> {
+    return this.apiService.get(`appscliente/puestos/${terminal}/${idApp}`)
+  }
   //#endregion
 
   //#region ROLLBACK
