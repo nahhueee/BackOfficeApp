@@ -1,1 +1,7 @@
-<p>inicio works!</p>
+<div class="contenido">
+    <a class="tarjeta" routerLink="/clientes" [class.alerta]="pendientes > 0">
+        <i class="pi pi-building"></i>
+        <span class="valor">{{ pendientes }}</span>
+        <span>Sucursales pendientes de habilitar</span>
+    </a>
+</div>

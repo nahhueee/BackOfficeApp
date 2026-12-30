@@ -88,6 +88,29 @@
     }
 }
 
+.sucursal{
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 15px;
+
+    p-tag{
+        align-self: flex-start;
+    }
+    label{
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 14px;
+    }
+    .interruptor{
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+    }
+}
+
 //#region PAGOS
 .cabecera-tabla{
     display: flex;

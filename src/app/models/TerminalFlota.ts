@@ -1,5 +1,6 @@
 export class TerminalFlota {
     terminal?:             string;
+    nombre?:               string | null;
     habilitado?:           boolean;
     ultimoHeartbeat?:      Date | null;
     cliente?:              string;
@@ -29,6 +30,7 @@ export class TerminalFlota {
     constructor(data?: any) {
         if (data) {
             this.terminal             = data.terminal;
+            this.nombre               = data.nombre ?? null;
             this.habilitado           = data.habilitado === 1 || data.habilitado === true;
             this.ultimoHeartbeat      = data.ultimo_heartbeat ? new Date(data.ultimo_heartbeat) : null;
             this.cliente              = data.cliente;

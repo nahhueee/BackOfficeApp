@@ -9,6 +9,9 @@ import { ConfirmPopupModule } from 'primeng/confirmpopup';
 import { DividerModule } from 'primeng/divider';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { AppCliente } from '../../../models/AppsCliente';
 import { SelectModule } from 'primeng/select';
 import { DatePickerModule } from 'primeng/datepicker';
 import { PagoCliente } from '../../../models/PagoCliente';
@@ -44,6 +47,8 @@ const OPCIONES_METODO_PAGO = [
     DividerModule,
     TableModule,
     TagModule,
+    ToggleSwitchModule,
+    InputNumberModule,
     SelectModule,
     DatePickerModule,
     Dialog,
@@ -215,6 +220,63 @@ export class DetalleClientes {
       this.pagos = response.registros;
       this.totalRecords = response.total;
       this.loading = false;
+    });
+  }
+
+  // Total mensual del comercio: suma de sus sucursales habilitadas (es lo que se factura)
+  get totalMensual(): number {
+    return (this.cliente.apps ?? [])
+      .filter(a => a.habilitado)
+      .reduce((total, a) => total + (a.montoMensual ?? 0), 0);
+  }
+
+  GuardarNombre(app: AppCliente, valor: string) {
+    const nombre = valor.trim();
+    if (nombre === (app.nombre ?? '')) return;
+    if (!nombre) {
+      this.Notificaciones.Error('El nombre de la sucursal no puede quedar vacío');
+      this.RestaurarTerminales();
+      return;
+    }
+    this.ActualizarTerminal(app, { nombre }, () => app.nombre = nombre);
+  }
+
+  GuardarMonto(app: AppCliente, valor: number | null | undefined) {
+    const monto = Number(valor ?? 0);
+    if (monto === app.montoMensual) return;
+    this.ActualizarTerminal(app, { montoMensual: monto }, () => app.montoMensual = monto);
+  }
+
+  CambiarHabilitacion(app: AppCliente, habilitado: boolean) {
+    this.ActualizarTerminal(app, { habilitado }, () => {
+      app.habilitado = habilitado;
+      if (habilitado) app.pendiente = false;
+    });
+  }
+
+  // Vuelve a mostrar lo guardado. Se vacía la lista para que los campos se creen de nuevo:
+  // si el valor enlazado no cambió, Angular deja en pantalla lo que se había tipeado.
+  private RestaurarTerminales() {
+    this.cliente.apps = [];
+    this.ObtenerCliente();
+  }
+
+  private ActualizarTerminal(app: AppCliente, cambios: { nombre?:string, habilitado?:boolean, montoMensual?:number }, alGuardar: () => void) {
+    this.clientesService.ActualizarTerminal({ terminal: app.terminal!, idApp: app.app!.id!, ...cambios })
+    .subscribe({
+      next: response => {
+        if(response == "OK"){
+          alGuardar();
+          this.Notificaciones.Success("Terminal actualizada correctamente");
+        }else{
+          this.Notificaciones.Error("Ocurrió un error al actualizar la terminal");
+          this.RestaurarTerminales();
+        }
+      },
+      error: err => {
+        this.Notificaciones.Error(err?.error?.message ?? "Ocurrió un error al actualizar la terminal");
+        this.RestaurarTerminales();
+      }
     });
   }
 

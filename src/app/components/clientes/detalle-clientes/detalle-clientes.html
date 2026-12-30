@@ -9,6 +9,7 @@
                 <h5>{{cliente.nombre}}</h5>
                 <span>{{cliente.DNI}}</span>
                 <p>{{cliente.descripcion}}</p>
+                <p>Total mensual: ${{ totalMensual | decimalFormat }}</p>
             </div>
                 
             <p-button
@@ -24,6 +25,7 @@
                 <div class="enLinea">
                     <h5>{{item.app?.nombre}}</h5>
                     <div class="acciones">
+                        @if (!item.terminal) {
                         <p-button 
                             [icon]="item.habilitado ? 'pi pi-check-circle' : 'pi pi-times-circle'" 
                             [rounded]="true" 
@@ -34,6 +36,7 @@
                             tooltipPosition="bottom"
                             (click)="ConfirmarCambioEstado($event, item.app?.id!, item.habilitado!)">
                         </p-button>
+                        }
                         <p-button 
                             icon="pi pi-trash" 
                             [rounded]="true" 
@@ -48,6 +51,29 @@
                     
 
                 </div>
+
+                @if (item.terminal) {
+                <div class="sucursal">
+                    @if (item.pendiente) {
+                        <p-tag value="Pendiente de habilitar" severity="warn" />
+                    }
+                    <label>
+                        Sucursal
+                        <input #nombre pInputText [value]="item.nombre ?? ''" placeholder="Principal" maxlength="60"
+                            (blur)="GuardarNombre(item, nombre.value)" (keyup.enter)="nombre.blur()" />
+                    </label>
+                    <label>
+                        Monto mensual
+                        <p-inputnumber [ngModel]="item.montoMensual" mode="decimal" locale="es-AR"
+                            [min]="0" [minFractionDigits]="2" [maxFractionDigits]="2"
+                            #monto (onBlur)="GuardarMonto(item, monto.value)" />
+                    </label>
+                    <label class="interruptor">
+                        Habilitada
+                        <p-toggleswitch [ngModel]="item.habilitado" (onChange)="CambiarHabilitacion(item, $event.checked)" />
+                    </label>
+                </div>
+                }
 
                 <p>Versión App: <span>{{item.app?.version}}</span></p>
                 <p>Versión Cliente: <span>{{item.version}}</span></p>

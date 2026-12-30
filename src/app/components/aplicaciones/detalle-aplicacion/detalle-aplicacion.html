@@ -323,6 +323,7 @@
                                 pTooltip="Ver puestos (PCs)"
                                 tooltipPosition="right"
                                 (onClick)="TogglePuestos(t)" />
+                              <span>{{ t.nombre || 'Principal' }}</span>
                               <span [pTooltip]="t.terminal" tooltipPosition="top" class="terminal-id">
                                 {{ GetTerminalCorta(t.terminal) }}
                               </span>

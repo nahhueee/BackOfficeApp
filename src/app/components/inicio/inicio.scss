@@ -1,0 +1,28 @@
+.contenido{
+    display: flex;
+    justify-content: center;
+    padding: 30px 50px;
+}
+
+.tarjeta{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    min-width: 260px;
+    padding: 20px;
+    border-radius: 10px;
+    background-color: var(--surface-e);
+    color: inherit;
+    text-decoration: none;
+
+    i{
+        font-size: 40px;
+    }
+    .valor{
+        font-size: 36px;
+    }
+    &.alerta i, &.alerta .valor{
+        color: var(--p-primary-color);
+    }
+}

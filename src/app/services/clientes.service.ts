@@ -23,6 +23,13 @@ export class ClientesService {
   ActualizarEstadoTerminal(DNI:string, idApp:number, habilitado:boolean): Observable<any>{
     return this.apiService.put('appscliente/actualizar-estado', {DNI, idApp, habilitado})
   }
+  // Cambia UNA terminal (sucursal). actualizar-estado, en cambio, va por DNI y cambia todas.
+  ActualizarTerminal(data:{ terminal:string, idApp:number, nombre?:string, habilitado?:boolean, montoMensual?:number }): Observable<any>{
+    return this.apiService.put('appscliente/actualizar-terminal', data)
+  }
+  ObtenerPendientes(): Observable<any>{
+    return this.apiService.get('appscliente/pendientes')
+  }
   EliminarTerminal(idTerminal:number): Observable<any>{
     return this.apiService.delete('appscliente/eliminar/' + idTerminal)
   }
